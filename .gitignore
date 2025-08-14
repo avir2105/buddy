@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.env
+.env
+.env.*
+*.sqlite3
+*.db
+
+# Virtual environments
+venv/
+env/
+.venv/
+ENV/
+env.bak/
+*.egg-info/
+dist/
+build/
+
+# Logs
+logs/
+*.log
+
+# IDEs/editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test cache
+.pytest_cache/
+
+# Docker
+*.pid
+
+# Frontend build
+frontend/node_modules/
+frontend/dist/

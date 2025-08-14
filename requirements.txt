@@ -1,0 +1,19 @@
+# Core web framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+
+# Google AI
+google-generativeai==0.8.3
+
+# WebSocket support
+websockets==12.0
+
+# Environment and configuration
+python-dotenv==1.0.0
+
+# Development dependencies (optional)
+pytest==7.4.3
+pytest-asyncio==0.21.1
+black==23.11.0
+flake8==6.1.0
+mypy==1.7.1

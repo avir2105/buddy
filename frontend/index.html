@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outfit Buddy</title>
+    <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+    <h1>Outfit Buddy</h1>
+    <div id="chat-container">
+        <div id="video-container">
+            <video id="user-video" autoplay muted></video>
+            <video id="buddy-video" autoplay></video>
+        </div>
+        <div id="chat-messages"></div>
+        <div id="controls">
+            <button id="start-btn">Start</button>
+            <button id="stop-btn" disabled>Stop</button>
+            <button id="mute-btn">🔊 Mute Audio</button>
+            <div id="text-input-container">
+                <input type="text" id="text-input" placeholder="Type a message..." />
+                <button id="send-btn">Send</button>
+            </div>
+        </div>
+    </div>
+    <script src="/assets/script.js"></script>
+</body>
+</html>
