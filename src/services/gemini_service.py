@@ -54,33 +54,30 @@ class GeminiLiveService:
         self.audio_chunk_count = 0
         self.response_count = 0
         
-        # Configure genai for transcription
-        genai.configure(api_key=api_key)
-        self.transcription_model = genai.GenerativeModel("gemini-2.0-flash")
+        # Configure genai for transcription (must be after api_key is set)
+        genai.configure(api_key=self.api_key)
+        self.transcription_model = genai.GenerativeModel("gemini-1.5-pro")
+        # Log initialization info
+        logger.info(f"[Gemini] GeminiLiveService initialized with model: {self.model}, voice: {self.voice_name}")
     
     async def connect(self) -> None:
         """Connect to Gemini Live API."""
         try:
-            logger.info("Connecting to Gemini Live API...")
+            logger.info("[Gemini] Connecting to Gemini Live API...")
             self.websocket = await websockets.connect(
                 self.ws_url,
-                timeout=settings.timeout,
                 max_size=settings.max_message_size
             )
             self.is_connected = True
-            logger.info("✅ Connected to Gemini Live WebSocket")
-            
-            # Send initial setup
+            logger.info("[Gemini] Connected to Gemini Live WebSocket.")
             await self._send_initial_setup()
-            
-            # Start listening for messages
+            logger.info("[Gemini] Setup message sent. Waiting for setup completion...")
             await self._listen_for_messages()
-            
         except websockets.exceptions.WebSocketException as e:
-            logger.error(f"WebSocket connection failed: {e}")
+            logger.error(f"[Gemini] WebSocket connection failed: {e}")
             raise GeminiConnectionError(f"Failed to connect to Gemini Live: {e}")
         except Exception as e:
-            logger.error(f"Unexpected connection error: {e}")
+            logger.error(f"[Gemini] Unexpected connection error: {e}")
             raise GeminiConnectionError(f"Unexpected error: {e}")
     
     async def _send_initial_setup(self) -> None:
@@ -109,7 +106,7 @@ class GeminiLiveService:
             raise GeminiConnectionError("WebSocket not connected")
         
         await self.websocket.send(json.dumps(setup_message))
-        logger.info("📤 Setup configuration sent to Gemini")
+        logger.debug("[Gemini] Setup configuration sent to Gemini.")
     
     async def _listen_for_messages(self) -> None:
         """Listen for messages from Gemini Live API."""
@@ -123,14 +120,13 @@ class GeminiLiveService:
                     message_text = message.decode('utf-8')
                 else:
                     message_text = message
-                    
                 await self._handle_message(message_text)
         except websockets.exceptions.ConnectionClosed as e:
-            logger.warning(f"WebSocket connection closed: {e}")
+            logger.warning(f"[Gemini] WebSocket connection closed: {e}")
             self.is_connected = False
             self.is_setup_complete = False
         except Exception as e:
-            logger.error(f"Error listening for messages: {e}")
+            logger.error(f"[Gemini] Error listening for messages: {e}")
             self.is_connected = False
             self.is_setup_complete = False
             raise GeminiConnectionError(f"Message listening error: {e}")
@@ -139,21 +135,19 @@ class GeminiLiveService:
         """Handle incoming messages from Gemini."""
         try:
             message_data = json.loads(message)
-            
             # Check for setup completion
             if "setupComplete" in message_data:
-                self.is_setup_complete = True
-                logger.info("🟢 Gemini Live setup complete! Ready for voice chat.")
+                if not self.is_setup_complete:
+                    self.is_setup_complete = True
+                    logger.info("[Gemini] Setup complete. Ready for voice chat.")
                 return
-
             # Handle server content (responses)
             if "serverContent" in message_data:
                 await self._handle_server_content(message_data["serverContent"])
-            
         except json.JSONDecodeError as e:
-            logger.error(f"JSON decode error: {e}")
+            logger.error(f"[Gemini] JSON decode error: {e}")
         except Exception as e:
-            logger.error(f"Message handling error: {e}")
+            logger.error(f"[Gemini] Message handling error: {e}")
     
     async def _handle_server_content(self, server_content: Dict[str, Any]) -> None:
         """Handle server content from Gemini response."""

@@ -43,6 +43,7 @@ async def get_status() -> Dict[str, Any]:
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     """WebSocket endpoint for real-time communication."""
+    import asyncio
     try:
         # Get API key from environment
         api_key = os.getenv("GOOGLE_API_KEY")
@@ -53,24 +54,57 @@ async def websocket_endpoint(websocket: WebSocket):
 
         # Connect WebSocket manager
         await ws_manager.connect(websocket, api_key)
-        
+
         # Handle messages
         while True:
             try:
-                # Receive data from frontend
                 data = await websocket.receive()
                 await ws_manager.handle_message(data)
-                
-            except WebSocketDisconnect:
-                logger.info("👋 WebSocket client disconnected")
+            except (WebSocketDisconnect, asyncio.CancelledError, KeyboardInterrupt):
+                # Clean exit on disconnect or shutdown, no error log
                 break
             except Exception as e:
                 logger.error(f"❌ WebSocket message error: {e}")
-                # Don't break the loop for message errors, just log them
-                
-    except WebSocketDisconnect:
-        logger.info("👋 WebSocket client disconnected during connection")
+                break
+    except (WebSocketDisconnect, asyncio.CancelledError, KeyboardInterrupt):
+        # Clean exit on disconnect or shutdown
+        pass
     except Exception as e:
         logger.error(f"❌ WebSocket endpoint error: {e}")
     finally:
         await ws_manager.disconnect()
+        disconnect_logged = False
+        try:
+            # Get API key from environment
+            api_key = os.getenv("GOOGLE_API_KEY")
+            if not api_key:
+                logger.error("Google API key not configured")
+                await websocket.close(code=1008, reason="API key not configured")
+                return
+
+            # Connect WebSocket manager
+            await ws_manager.connect(websocket, api_key)
+
+            # Handle messages
+            while True:
+                try:
+                    # Receive data from frontend
+                    data = await websocket.receive()
+                    await ws_manager.handle_message(data)
+                except WebSocketDisconnect:
+                    if not disconnect_logged:
+                        logger.info("👋 WebSocket client disconnected")
+                        disconnect_logged = True
+                    break
+                except Exception as e:
+                    if not disconnect_logged:
+                        logger.error(f"❌ WebSocket message error: {e}")
+                    disconnect_logged = True
+                    break
+        except WebSocketDisconnect:
+            if not disconnect_logged:
+                logger.info("👋 WebSocket client disconnected during connection")
+        except Exception as e:
+            logger.error(f"❌ WebSocket endpoint error: {e}")
+        finally:
+            await ws_manager.disconnect()

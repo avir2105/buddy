@@ -93,9 +93,14 @@ class WebSocketManager:
     async def _handle_audio_data(self, audio_bytes: bytes) -> None:
         """Handle incoming audio data."""
         if not self.gemini_service or not self.gemini_service.is_setup_complete:
-            logger.debug("Gemini not ready, skipping audio data")
+            # Only log once per session if Gemini is not ready
+            if not hasattr(self, '_has_logged_gemini_not_ready') or not self._has_logged_gemini_not_ready:
+                logger.warning("[WebSocket] Gemini not ready, skipping audio data. Waiting for setup to complete.")
+                self._has_logged_gemini_not_ready = True
             return
-        
+        # Reset the flag when Gemini becomes ready
+        if hasattr(self, '_has_logged_gemini_not_ready'):
+            self._has_logged_gemini_not_ready = False
         try:
             # Convert to base64 and send to Gemini
             audio_base64 = base64.b64encode(audio_bytes).decode()
@@ -104,7 +109,7 @@ class WebSocketManager:
                 f"audio/pcm;rate={settings.audio_sample_rate}"
             )
         except Exception as e:
-            logger.error(f"Error processing audio data: {e}")
+            logger.error(f"[WebSocket] Error processing audio data: {e}")
     
     async def _handle_text_data(self, text_data: str) -> None:
         """Handle incoming text data."""

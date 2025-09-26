@@ -94,3 +94,15 @@ if __name__ == "__main__":
         reload=settings.debug,
         log_level="info" if not settings.debug else "debug"
     )
+    try:
+            logger.info(f"🌐 Starting server on {settings.host}:{settings.port}")
+            uvicorn.run(
+                "src.main:app",
+                host=settings.host,
+                port=settings.port,
+                reload=settings.debug,
+                log_level="info" if not settings.debug else "debug"
+            )
+    except KeyboardInterrupt:
+            logger.info("👋 Server stopped by user (Ctrl+C)")
+            exit(0)

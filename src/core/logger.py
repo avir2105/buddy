@@ -61,6 +61,8 @@ def setup_logging(level: str = "INFO", enable_colors: bool = True) -> None:
     logging.getLogger("uvicorn").setLevel(logging.WARNING)
     logging.getLogger("fastapi").setLevel(logging.WARNING)
     logging.getLogger("websockets").setLevel(logging.WARNING)
+        # Only show INFO and above by default, unless DEBUG is explicitly set
+    logging.basicConfig(level=numeric_level, handlers=[console_handler], force=True)
 
 
 def get_logger(name: str) -> logging.Logger:
